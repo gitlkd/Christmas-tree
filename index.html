@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Golden Christmas - Creative Tech Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --gold: #d4af37;
+            --cream: #fceea7;
+        }
+
+        body {
+            margin: 0;
+            background: #000;
+            color: white;
+            font-family: 'Times New Roman', serif;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* --- UI Components --- */
+        #loader {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            transition: opacity 0.8s ease;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 2px solid transparent;
+            border-top: 1px solid var(--gold);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .loader-text {
+            margin-top: 20px;
+            letter-spacing: 4px;
+            font-size: 12px;
+            color: var(--gold);
+            font-family: 'Cinzel', serif;
+        }
+
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+            transition: opacity 0.5s ease;
+        }
+
+        .ui-hidden {
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+
+        h1 {
+            position: absolute;
+            top: 5%;
+            width: 100%;
+            text-align: center;
+            font-family: 'Cinzel', serif;
+            font-size: 56px;
+            margin: 0;
+            background: linear-gradient(to bottom, #ffffff 0%, var(--gold) 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 15px rgba(212, 175, 55, 0.6));
+        }
+
+        .upload-wrapper {
+            position: absolute;
+            bottom: 8%;
+            left: 50%;
+            transform: translateX(-50%);
+            pointer-events: auto;
+            text-align: center;
+        }
+
+        .btn-upload {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            padding: 14px 35px;
+            cursor: pointer;
+            font-family: 'Cinzel';
+            letter-spacing: 2px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .btn-upload:hover {
+            background: var(--gold);
+            color: #000;
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.4);
+        }
+
+        .hint {
+            margin-top: 12px;
+            font-size: 10px;
+            letter-spacing: 1px;
+            color: var(--cream);
+            opacity: 0.7;
+        }
+
+        /* --- Webcam View --- */
+        #webcam-container {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 480px;
+            height: 360px;
+            border: 1px solid rgba(212, 175, 55, 0.5);
+            border-radius: 4px;
+            overflow: hidden;
+            z-index: 20;
+            transform: scaleX(-1);
+            /* Mirror for natural interaction */
+            background: #000;
+        }
+
+        #webcam {
+            width: 100%;
+            height: 100%;
+            object-fit: fill;
+        }
+
+        #hand-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        /* --- Music Floating Ball --- */
+        #music-ball {
+            position: fixed;
+            bottom: 50px;
+            right: 200px;
+            width: 60px;
+            height: 60px;
+            background: rgba(212, 175, 55, 0.2);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 2px solid var(--gold);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            z-index: 50;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s;
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.3);
+            pointer-events: auto;
+            user-select: none;
+        }
+
+        #music-ball:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 25px rgba(212, 175, 55, 0.6);
+        }
+
+        #music-ball.playing::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 2px solid var(--gold);
+            animation: ripple 2s linear infinite;
+        }
+
+        @keyframes ripple {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(1.5);
+                opacity: 0;
+            }
+        }
+
+        .music-icon {
+            font-size: 24px;
+            pointer-events: none;
+        }
+
+        #music-input {
+            display: none;
+        }
+
+        .upload-bgm-hint {
+            position: absolute;
+            bottom: -25px;
+            width: 120px;
+            left: -30px;
+            font-size: 10px;
+            color: var(--gold);
+            text-align: center;
+            pointer-events: none;
+            font-family: 'Cinzel';
+        }
+    </style>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+            "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/+esm"
+        }
+    }
+    </script>
+</head>
+
+<body>
+
+    <div id="loader">
+        <div class="spinner"></div>
+        <div class="loader-text">LOADING HOLIDAY MAGIC</div>
+    </div>
+
+    <div id="ui-layer">
+        <h1>Merry Christmas</h1>
+        <div class="upload-wrapper">
+            <input type="file" id="photo-input" hidden accept="image/*" multiple>
+            <button class="btn-upload" id="upload-trigger">ADD MEMORIES</button>
+            <div class="hint">Press 'H' to Hide Controls</div>
+        </div>
+    </div>
+
+    <div id="webcam-container">
+        <video id="webcam" autoplay playsinline></video>
+        <canvas id="hand-canvas"></canvas>
+    </div>
+
+    <!-- Music Control -->
+    <div id="music-ball" title="Drag to move, click to play/pause">
+        <span class="music-icon">🎵</span>
+        <div class="upload-bgm-hint">UPLOAD BGM</div>
+        <input type="file" id="music-input" accept="audio/*">
+    </div>
+    <audio id="bgm-player" loop></audio>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+        import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+        import { HandLandmarker, FilesetResolver } from '@mediapipe/tasks-vision';
+
+        // --- Constants & Global State ---
+        const MODES = { TREE: 'tree', SCATTER: 'scatter', FOCUS: 'focus' };
+        const STATE = {
+            mode: MODES.TREE,
+            targetRotation: new THREE.Euler(),
+            focusObject: null,
+            handCenter: { x: 0.5, y: 0.5 },
+            ribbonProgress: 0,
+            sceneRotation: 0,
+            isBgmPlaying: false,
+            lastManualModeTime: 0
+        };
+
+        let scene, camera, renderer, composer, clock, mainGroup;
+        let handLandmarker, video, handCanvas, handCtx;
+        let ribbons = [];
+        let backgroundSnow = null;
+        const particles = [];
+
+        // --- Core Init ---
+        async function init() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 1, 1000);
+            camera.position.set(0, 2, 50);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.toneMapping = THREE.ReinhardToneMapping;
+            renderer.toneMappingExposure = 2.2;
+            document.body.appendChild(renderer.domElement);
+
+            // Environment
+            const pmrem = new THREE.PMREMGenerator(renderer);
+            scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+            mainGroup = new THREE.Group();
+            mainGroup.scale.set(0.9, 0.9, 0.9); // Slight shrink
+            mainGroup.position.y = 2; // Move up to show bottom
+            scene.add(mainGroup);
+
+            // Post Processing
+            const renderPass = new RenderPass(scene, camera);
+            const bloomPass = new UnrealBloomPass(
+                new THREE.Vector2(window.innerWidth, window.innerHeight),
+                0.45, 0.4, 0.7
+            );
+            composer = new EffectComposer(renderer);
+            composer.addPass(renderPass);
+            composer.addPass(bloomPass);
+
+            // Lights
+            scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+            const pLight = new THREE.PointLight(0xffa500, 2);
+            pLight.position.set(0, 5, 0);
+            scene.add(pLight);
+
+            const spot1 = new THREE.SpotLight(0xd4af37, 1200);
+            spot1.position.set(30, 40, 40);
+            scene.add(spot1);
+
+            const spot2 = new THREE.SpotLight(0x0000ff, 600);
+            spot2.position.set(-30, 20, -30);
+            scene.add(spot2);
+
+            clock = new THREE.Clock();
+
+            // Build Assets
+            const candyTex = createCandyCaneTexture();
+            generateContent(candyTex);
+            createDefaultStar();
+
+
+            // Systems (Init MediaPipe without blocking everything else)
+            initMediaPipe().catch(err => console.warn("MediaPipe failed (probably no camera or internet):", err));
+
+            setupEventListeners();
+            setupMusicLogic();
+            createRibbons();
+            createBackgroundSnow();
+
+            // Start
+            document.getElementById('loader').style.opacity = '0';
+            setTimeout(() => {
+                const loader = document.getElementById('loader');
+                if (loader) loader.remove();
+            }, 800);
+            animate();
+        }
+
+
+        // --- Procedural Generation ---
+        function createCandyCaneTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128; canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, 128, 128);
+            ctx.strokeStyle = '#ff0000';
+            ctx.lineWidth = 15;
+            for (let i = 0; i < 10; i++) {
+                ctx.beginPath();
+                ctx.moveTo(-128 + i * 32, 0);
+                ctx.lineTo(128 + i * 32, 128);
+                ctx.stroke();
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(1, 4);
+            return tex;
+        }
+
+        function generateContent(candyTex) {
+            const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.9, roughness: 0.1 });
+            const greenMat = new THREE.MeshStandardMaterial({ color: 0x062e03, metalness: 0.5 });
+            const redMat = new THREE.MeshPhysicalMaterial({ color: 0xaa0000, clearcoat: 1.0, metalness: 0.8 });
+            const candyMat = new THREE.MeshStandardMaterial({ map: candyTex });
+            const snowMat = new THREE.MeshPhysicalMaterial({
+                color: 0xffffff,
+                metalness: 0.1,
+                roughness: 0.5,
+                transparent: true,
+                opacity: 0.9
+            });
+
+            // 1500 Main Particles
+            for (let i = 0; i < 1500; i++) {
+                let mesh;
+                const rand = Math.random();
+
+                if (rand > 0.7) {
+                    // red sphere - KEEP
+                    mesh = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 16), redMat);
+                } else if (rand > 0.4) {
+                    // gold box - KEEP
+                    mesh = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), goldMat);
+                } else if (rand > 0.1) {
+                    // green box - KEEP
+                    mesh = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), greenMat);
+                } else {
+                    // Candy or Snow
+                    if (Math.random() > 0.3) {
+                        // Snow Geometry (mostly replace candy)
+                        mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.25, 0), snowMat);
+                    } else {
+                        // Candy Cane Hook (keep some)
+                        const curve = new THREE.CatmullRomCurve3([
+                            new THREE.Vector3(0, 0, 0),
+                            new THREE.Vector3(0, 1.5, 0),
+                            new THREE.Vector3(0.5, 2, 0),
+                            new THREE.Vector3(1, 1.5, 0)
+                        ]);
+                        mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.1, 8, false), candyMat);
+                        mesh.scale.set(0.4, 0.4, 0.4);
+                        registerParticle(mesh, 'CANDY');
+                        continue;
+                    }
+                }
+                registerParticle(mesh, 'DECO');
+            }
+
+            // 2500 Dust
+            const dustMat = new THREE.MeshBasicMaterial({ color: 0xfceea7, transparent: true, opacity: 0.4 });
+            const dustGeom = new THREE.SphereGeometry(0.04, 8, 8);
+            for (let i = 0; i < 2500; i++) {
+                registerParticle(new THREE.Mesh(dustGeom, dustMat), 'DUST');
+            }
+        }
+
+        function createRibbons() {
+            const whiteMat = new THREE.MeshPhysicalMaterial({
+                color: 0xffffff, side: THREE.DoubleSide,
+                clearcoat: 1.0, transmission: 0.1, opacity: 0.9, transparent: true
+            });
+
+            for (let r = 0; r < 2; r++) {
+                const points = [];
+                const turns = 2.0;
+                const height = 24; // Stop at red line (approx 75% height)
+                const startY = -16;
+                const offset = r * Math.PI;
+
+                for (let i = 0; i <= 100; i++) {
+                    const t = i / 100;
+                    const angle = (t * turns * Math.PI * 2) + offset;
+                    const radius = 13 * (1 - t * 0.75) + 1.2; // Adjusted radius to maintain cone shape but stop lower
+                    const y = startY + (t * height);
+                    const x = Math.cos(angle) * radius;
+                    const z = Math.sin(angle) * radius;
+                    points.push(new THREE.Vector3(x, y, z));
+                }
+
+                const curve = new THREE.CatmullRomCurve3(points);
+                const geometry = new THREE.TubeGeometry(curve, 100, 0.4, 8, false);
+                geometry.setDrawRange(0, 0);
+
+                const mesh = new THREE.Mesh(geometry, whiteMat);
+                mesh.userData = {
+                    currentCount: 0,
+                    maxCount: geometry.index.count // use index count for range
+                };
+
+                ribbons.push(mesh);
+                mainGroup.add(mesh);
+            }
+        }
+
+        function createBackgroundSnow() {
+            const snowCount = 2000;
+            const geom = new THREE.BufferGeometry();
+            const pos = new Float32Array(snowCount * 3);
+            for (let i = 0; i < snowCount; i++) {
+                pos[i * 3] = (Math.random() - 0.5) * 100;
+                pos[i * 3 + 1] = Math.random() * 100;
+                pos[i * 3 + 2] = (Math.random() - 0.5) * 100;
+            }
+            geom.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+
+            // Create a snowflake texture
+            const canvas = document.createElement('canvas');
+            canvas.width = 64; canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            for (let i = 0; i < 6; i++) {
+                ctx.moveTo(32, 32);
+                const angle = (i / 6) * Math.PI * 2;
+                ctx.lineTo(32 + Math.cos(angle) * 24, 32 + Math.sin(angle) * 24);
+                // spikes
+                const sx = 32 + Math.cos(angle) * 12;
+                const sy = 32 + Math.sin(angle) * 12;
+                ctx.moveTo(sx, sy);
+                ctx.lineTo(sx + Math.cos(angle + 0.5) * 8, sy + Math.sin(angle + 0.5) * 8);
+                ctx.moveTo(sx, sy);
+                ctx.lineTo(sx + Math.cos(angle - 0.5) * 8, sy + Math.sin(angle - 0.5) * 8);
+            }
+            ctx.stroke();
+            const tex = new THREE.CanvasTexture(canvas);
+
+            const mat = new THREE.PointsMaterial({
+                color: 0xffffff,
+                size: 0.5,
+                map: tex,
+                transparent: true,
+                opacity: 0,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+            backgroundSnow = new THREE.Points(geom, mat);
+            scene.add(backgroundSnow);
+        }
+
+        function setupMusicLogic() {
+            const ball = document.getElementById('music-ball');
+            const input = document.getElementById('music-input');
+            const player = document.getElementById('bgm-player');
+            let isDragging = false;
+            let startX, startY, ballLeft, ballTop;
+
+            ball.onmousedown = (e) => {
+                isDragging = true;
+                startX = e.clientX;
+                startY = e.clientY;
+                ballLeft = ball.offsetLeft;
+                ballTop = ball.offsetTop;
+                ball.style.transition = 'none';
+            };
+
+            window.onmousemove = (e) => {
+                if (!isDragging) return;
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+                ball.style.left = `${ballLeft + dx}px`;
+                ball.style.top = `${ballTop + dy}px`;
+                ball.style.bottom = 'auto';
+                ball.style.right = 'auto';
+            };
+
+            window.onmouseup = () => {
+                if (!isDragging) return;
+                isDragging = false;
+                ball.style.transition = 'all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+                // Snap to nearest side
+                const rect = ball.getBoundingClientRect();
+                const distLeft = rect.left;
+                const distRight = window.innerWidth - rect.right;
+                if (distLeft < distRight) {
+                    ball.style.left = '20px';
+                } else {
+                    ball.style.left = `${window.innerWidth - 80}px`;
+                }
+            };
+
+            ball.onclick = (e) => {
+                if (Math.abs(e.clientX - startX) > 5 || Math.abs(e.clientY - startY) > 5) return;
+                // Single click to toggle
+                if (player.src) toggleMusic();
+            };
+
+            ball.ondblclick = (e) => {
+                input.click();
+            };
+
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    player.src = URL.createObjectURL(file);
+                    player.play();
+                    STATE.isBgmPlaying = true;
+                    ball.classList.add('playing');
+                }
+            };
+
+            function toggleMusic() {
+                if (STATE.isBgmPlaying) {
+                    player.pause();
+                    ball.classList.remove('playing');
+                } else {
+                    player.play();
+                    ball.classList.add('playing');
+                }
+                STATE.isBgmPlaying = !STATE.isBgmPlaying;
+            }
+        }
+
+        function registerParticle(mesh, type) {
+            mesh.userData = {
+                type: type,
+                baseScale: mesh.scale.clone(), // Use current scale as base
+                velocity: new THREE.Vector3().randomDirection().multiplyScalar(0.02),
+                rotVel: new THREE.Vector3(Math.random() * 0.05, Math.random() * 0.05, Math.random() * 0.05),
+                // Pre-calculated noise for uniform scatter distribution
+                scatterNoise: {
+                    theta: Math.random() * Math.PI * 2,
+                    phi: Math.acos(2 * (Math.random() - 0.5)),
+                    r: 8 + Math.random() * 12
+                }
+            };
+            mainGroup.add(mesh);
+            particles.push(mesh);
+        }
+
+
+
+        function createDefaultStar() {
+            const starShape = new THREE.Shape();
+            const outerRadius = 1.5;
+            const innerRadius = 0.7;
+            const spikes = 5;
+
+            for (let i = 0; i < spikes * 2; i++) {
+                // Start at PI/2 to ensure the top point is facing Upwards (12 o'clock)
+                const angle = (i / (spikes * 2)) * Math.PI * 2 + Math.PI / 2;
+                const r = i % 2 === 0 ? outerRadius : innerRadius;
+                if (i === 0) {
+                    starShape.moveTo(Math.cos(angle) * r, Math.sin(angle) * r);
+                } else {
+                    starShape.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
+                }
+            }
+            starShape.closePath();
+
+            const extrudeSettings = {
+                steps: 1,
+                depth: 0.4,
+                bevelEnabled: true,
+                bevelThickness: 0.2,
+                bevelSize: 0.2,
+                bevelOffset: 0,
+                bevelSegments: 3
+            };
+
+            const starGeom = new THREE.ExtrudeGeometry(starShape, extrudeSettings);
+            const starMat = new THREE.MeshStandardMaterial({
+                color: 0xd4af37,
+                metalness: 0.9,
+                roughness: 0.1,
+                envMapIntensity: 1.5
+            });
+            const starMesh = new THREE.Mesh(starGeom, starMat);
+
+            // Single Top Star at (0, 18, 0)
+            starMesh.position.set(0, 18, 0);
+            starMesh.rotation.set(0, 0, 0);
+            starMesh.scale.set(0.8, 0.8, 0.8);
+
+            starMesh.userData = {
+                type: 'STAR',
+                isDefault: true,
+                baseScale: new THREE.Vector3(0.8, 0.8, 0.8),
+                rotVel: new THREE.Vector3(0, 0.02, 0),
+                scatterNoise: {
+                    theta: 0,
+                    phi: 0,
+                    r: 0
+                }
+            };
+
+            mainGroup.add(starMesh);
+            particles.push(starMesh);
+        }
+
+        function addPhotoToScene(texture, isUpload = true) {
+            const group = new THREE.Group();
+            const frame = new THREE.Mesh(
+                new THREE.BoxGeometry(8, 8, 0.4),
+                new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.8, roughness: 0.2 })
+            );
+            const photo = new THREE.Mesh(
+                new THREE.PlaneGeometry(7.4, 7.4),
+                new THREE.MeshBasicMaterial({ map: texture })
+            );
+            photo.position.z = 0.21;
+            group.add(frame, photo);
+
+            group.userData = {
+                type: 'PHOTO',
+                isDefault: !isUpload,
+                baseScale: isUpload ? new THREE.Vector3(0.12, 0.12, 0.12) : new THREE.Vector3(1, 1, 1),
+                rotVel: new THREE.Vector3(0, 0.01, 0),
+                selectionCount: 0, // Track usage for weighted random
+                scatterNoise: {
+                    theta: Math.random() * Math.PI * 2,
+                    phi: Math.acos(2 * (Math.random() - 0.5)),
+                    r: 8 + Math.random() * 12
+                }
+            };
+
+            if (isUpload) {
+                const candyIndex = particles.findIndex(p => p.userData.type === 'CANDY');
+                if (candyIndex !== -1) {
+                    const targetCandy = particles[candyIndex];
+                    group.position.copy(targetCandy.position);
+                    // Do not copy rotation to keep it upright as requested
+                    group.rotation.set(0, Math.random() * Math.PI * 2, 0);
+                    group.scale.copy(group.userData.baseScale);
+
+                    // Replace at EXACT index to maintain tree position
+                    mainGroup.remove(targetCandy);
+                    particles[candyIndex] = group; // Direct replacement
+                    mainGroup.add(group);
+                } else {
+                    group.position.set(0, 0, 0);
+                    group.scale.copy(group.userData.baseScale);
+                    mainGroup.add(group);
+                    particles.push(group);
+                }
+                STATE.focusObject = group; // Priority Focus
+            } else {
+                group.position.set(0, 0, 0);
+                mainGroup.add(group);
+                particles.push(group);
+                // Only set focusObject if nothing is focused yet
+                if (!STATE.focusObject) STATE.focusObject = group;
+            }
+        }
+
+        // --- CV logic ---
+        async function initMediaPipe() {
+            const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm");
+            handLandmarker = await HandLandmarker.createFromOptions(vision, {
+                baseOptions: {
+                    modelAssetPath: `https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task`,
+                    delegate: "GPU"
+                },
+                runningMode: "VIDEO", numHands: 1
+            });
+
+            video = document.getElementById('webcam');
+            handCanvas = document.getElementById('hand-canvas');
+            handCtx = handCanvas.getContext('2d');
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+                video.srcObject = stream;
+                const updateAspectRatio = () => {
+                    if (video.videoWidth && video.videoHeight) {
+                        handCanvas.width = video.videoWidth;
+                        handCanvas.height = video.videoHeight;
+
+                        const container = document.getElementById('webcam-container');
+                        const aspect = video.videoWidth / video.videoHeight;
+                        // Enforce height 360, adjust width
+                        container.style.width = `${360 * aspect}px`;
+                        container.style.height = '360px';
+                    }
+                };
+
+                video.addEventListener('loadedmetadata', updateAspectRatio);
+                video.addEventListener('resize', updateAspectRatio);
+                video.addEventListener('playing', updateAspectRatio);
+                // Fallback polling just in case events are missed
+                setInterval(updateAspectRatio, 1000);
+
+            } catch (err) {
+                console.error("Camera access denied", err);
+            }
+        }
+
+        function drawHandSkeleton(landmarks) {
+            handCtx.clearRect(0, 0, handCanvas.width, handCanvas.height);
+            if (!landmarks || landmarks.length === 0) return;
+
+            const connections = HandLandmarker.HAND_CONNECTIONS;
+            handCtx.strokeStyle = '#d4af37';
+            handCtx.lineWidth = 6;
+            handCtx.lineCap = 'round';
+
+            landmarks.forEach(lm => {
+                connections.forEach(conn => {
+                    const start = lm[conn.start];
+                    const end = lm[conn.end];
+                    handCtx.beginPath();
+                    handCtx.moveTo(start.x * handCanvas.width, start.y * handCanvas.height);
+                    handCtx.lineTo(end.x * handCanvas.width, end.y * handCanvas.height);
+                    handCtx.stroke();
+                });
+            });
+        }
+
+        function processGestures(results) {
+            if (!results.landmarks || results.landmarks.length === 0) {
+                handCtx.clearRect(0, 0, handCanvas.width, handCanvas.height);
+                return;
+            }
+            drawHandSkeleton(results.landmarks);
+
+            const lm = results.landmarks[0];
+            const getDist = (p1, p2) => Math.hypot(lm[p1].x - lm[p2].x, lm[p1].y - lm[p2].y);
+
+            // --- Robust Scale-Independent Logic ---
+            // 1. Calculate Hand Scale (Wrist to Middle Finger MCP)
+            // This distance is relatively stable regardless of finger curl
+            const handScale = getDist(0, 9);
+            if (handScale < 0.01) return; // Hand too small/far to be reliable
+
+            // 2. Normalize Metrics
+            const pinchDist = getDist(4, 8) / handScale;
+            // Average distance of finger tips (8,12,16,20) to Wrist (0), normalized
+            const fingers = [8, 12, 16, 20];
+            const avgTipDist = (fingers.reduce((s, f) => s + getDist(f, 0), 0) / 4) / handScale;
+
+            // Lockout gesture mode changes briefly after manual action
+            if (Date.now() - STATE.lastManualModeTime < 3000) return;
+
+            // 3. Priority Based State Machine
+            // PRIORITY 1: FIST (Tree) - Tips are very close to wrist
+            // Threshold: < 1.1 (Tips are roughly at knuckle distance)
+            if (avgTipDist < 1.1) {
+                STATE.mode = MODES.TREE;
+            }
+            // PRIORITY 2: PINCH (Focus) - Thumb and Index very close
+            // Checked AFTER fist to prevent "thumb inside fist" triggering pinch
+            else if (pinchDist < 0.3) {
+                if (STATE.mode !== MODES.FOCUS) {
+                    // Smart Focus: Weighted Selection
+                    const photos = particles.filter(p => p.userData.type === 'PHOTO' && !p.userData.isDefault);
+                    if (photos.length > 0) {
+                        const camPos = new THREE.Vector3();
+                        camera.getWorldPosition(camPos);
+
+                        // 1. Gather Metrics
+                        let minD = Infinity, maxD = -Infinity;
+                        let minC = Infinity, maxC = -Infinity;
+
+                        const candidates = photos.map(p => {
+                            const pPos = new THREE.Vector3();
+                            p.getWorldPosition(pPos);
+                            const d = camPos.distanceTo(pPos);
+                            const c = p.userData.selectionCount || 0;
+
+                            if (d < minD) minD = d;
+                            if (d > maxD) maxD = d;
+                            if (c < minC) minC = c;
+                            if (c > maxC) maxC = c;
+
+                            return { p, d, c };
+                        });
+
+                        // 2. Score and Pick Best
+                        // Weights: Distance 0.8 (Closer is better), Count 0.2 (Less selected is better)
+                        let bestCandidate = null;
+                        let maxScore = -Infinity;
+
+                        candidates.forEach(cand => {
+                            // Normalize Distance (0 to 1, 1 is closest)
+                            const distRange = maxD - minD;
+                            const normDist = distRange < 0.001 ? 1 : 1 - ((cand.d - minD) / distRange);
+
+                            // Normalize Count (0 to 1, 1 is least selected)
+                            const countRange = maxC - minC;
+                            const normCount = countRange < 0.001 ? 1 : 1 - ((cand.c - minC) / countRange);
+
+                            // Weighted Sum
+                            const score = 0.8 * normDist + 0.2 * normCount;
+
+                            if (score > maxScore) {
+                                maxScore = score;
+                                bestCandidate = cand.p;
+                            }
+                        });
+
+                        STATE.focusObject = bestCandidate;
+                        // Increment count for the winner
+                        if (STATE.focusObject.userData.selectionCount === undefined) STATE.focusObject.userData.selectionCount = 0;
+                        STATE.focusObject.userData.selectionCount++;
+                    }
+                }
+                STATE.mode = MODES.FOCUS;
+            }
+            // PRIORITY 3: OPEN (Scatter) - Tips are far from wrist
+            // Threshold: > 1.6 (Tips are extended well beyond knuckles)
+            else if (avgTipDist > 1.6) {
+                STATE.mode = MODES.SCATTER;
+            }
+
+            // Tracking for Rotation (Remain unchanged)
+            STATE.handCenter.x = lm[9].x;
+            STATE.handCenter.y = lm[9].y;
+
+            // Hand Rotation control
+            const dx = lm[9].x - lm[0].x;
+            const dy = lm[9].y - lm[0].y;
+            STATE.sceneRotation = Math.atan2(dx, dy);
+        }
+
+        // --- Loop ---
+        function animate() {
+            requestAnimationFrame(animate);
+            const time = clock.getElapsedTime();
+
+            if (handLandmarker && video.readyState >= 2) {
+                const results = handLandmarker.detectForVideo(video, performance.now());
+                processGestures(results);
+            }
+
+            // Scene tilt and rotation
+            let autoRotation = 0;
+            if (STATE.mode === MODES.TREE || STATE.mode === MODES.SCATTER) {
+                // Constant counter-clockwise (positive Y) rotation
+                autoRotation = time * 0.2;
+            }
+
+            const targetRotY = (STATE.handCenter.x - 0.5) * 1.5 - STATE.sceneRotation + autoRotation;
+            const targetRotX = (STATE.handCenter.y - 0.5) * 1.0;
+            mainGroup.rotation.y = THREE.MathUtils.lerp(mainGroup.rotation.y, targetRotY, 0.05);
+            mainGroup.rotation.x = THREE.MathUtils.lerp(mainGroup.rotation.x, targetRotX, 0.05);
+
+            // Ribbon Growth
+            ribbons.forEach(mesh => {
+                if (STATE.mode === MODES.TREE) {
+                    mesh.visible = true;
+                    if (mesh.userData.currentCount < mesh.userData.maxCount) {
+                        mesh.userData.currentCount += 300; // Faster growth
+                        if (mesh.userData.currentCount > mesh.userData.maxCount)
+                            mesh.userData.currentCount = mesh.userData.maxCount;
+                        mesh.geometry.setDrawRange(0, mesh.userData.currentCount);
+                    }
+                } else if (STATE.mode === MODES.SCATTER) {
+                    mesh.visible = false;
+                    mesh.userData.currentCount = 0;
+                    mesh.geometry.setDrawRange(0, 0);
+                } else {
+                    mesh.visible = false;
+                }
+            });
+
+            // Snowfall
+            if (backgroundSnow) {
+                const showSnow = STATE.mode === MODES.SCATTER;
+                backgroundSnow.material.opacity = THREE.MathUtils.lerp(backgroundSnow.material.opacity, showSnow ? 0.8 : 0, 0.05);
+                if (backgroundSnow.material.opacity > 0.01) {
+                    const pos = backgroundSnow.geometry.attributes.position.array;
+                    for (let i = 0; i < pos.length; i += 3) {
+                        pos[i + 1] -= 0.1;
+                        if (pos[i + 1] < -20) pos[i + 1] = 80;
+                    }
+                    backgroundSnow.geometry.attributes.position.needsUpdate = true;
+                }
+            }
+
+            updateParticles(time);
+            composer.render();
+        }
+
+        function updateParticles(time) {
+            const targetPos = new THREE.Vector3();
+
+            particles.forEach((p, i) => {
+                const t = i / particles.length;
+
+                if (STATE.mode === MODES.TREE) {
+                    const radius = 12 * (1 - t);
+                    const angle = t * Math.PI * 45;
+                    targetPos.set(Math.cos(angle) * radius, (t * 32) - 16, Math.sin(angle) * radius);
+                    p.scale.lerp(p.userData.baseScale, 0.1);
+                }
+                else if (STATE.mode === MODES.SCATTER) {
+                    if (p.userData.type === 'STAR') {
+                        // Stars gather at the center
+                        targetPos.set(0, 0, 0);
+                        p.scale.lerp(p.userData.baseScale, 0.1);
+                    } else {
+                        const noise = p.userData.scatterNoise;
+                        const theta = noise.theta;
+                        const phi = noise.phi;
+                        const r = noise.r;
+
+                        targetPos.set(
+                            r * Math.sin(phi) * Math.cos(theta),
+                            r * Math.sin(phi) * Math.sin(theta),
+                            r * Math.cos(phi)
+                        );
+                        p.rotation.x += p.userData.rotVel.x * 2;
+                        p.rotation.y += p.userData.rotVel.y * 2;
+                        p.scale.lerp(p.userData.baseScale, 0.1);
+                    }
+                }
+                else if (STATE.mode === MODES.FOCUS) {
+                    if (p === STATE.focusObject) {
+                        targetPos.set(0, 2, 32);
+                        p.scale.lerp(new THREE.Vector3(4.5, 4.5, 4.5), 0.06);
+
+                        // Ensure it faces camera (upright and front)
+                        p.rotation.x = THREE.MathUtils.lerp(p.rotation.x, 0, 0.1);
+                        p.rotation.z = THREE.MathUtils.lerp(p.rotation.z, 0, 0.1);
+
+                        // Rotated 180 degrees (Math.PI) to ensure the photo face (+Z) is visible to camera
+                        const targetY = Math.PI + Math.sin(time * 0.5) * 0.3;
+                        p.rotation.y = THREE.MathUtils.lerp(p.rotation.y, targetY, 0.1);
+                    } else {
+                        // Background particles scattered uniformly in space
+                        const noise = p.userData.scatterNoise;
+                        const theta = noise.theta;
+                        const phi = noise.phi;
+                        const r = noise.r + 30; // Push them further back
+
+                        targetPos.set(
+                            r * Math.sin(phi) * Math.cos(theta),
+                            r * Math.sin(phi) * Math.sin(theta),
+                            r * Math.cos(phi) - 20 // Offset backwards
+                        );
+                        p.scale.lerp(new THREE.Vector3(0.15, 0.15, 0.15), 0.1);
+                    }
+                }
+
+                const lerpSpeed = (STATE.mode === MODES.SCATTER || STATE.mode === MODES.TREE) ? 0.15 : 0.04;
+                p.position.lerp(targetPos, lerpSpeed);
+            });
+        }
+
+        function setupEventListeners() {
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                composer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            window.addEventListener('keydown', (e) => {
+                if (e.key.toLowerCase() === 'h') {
+                    document.getElementById('ui-layer').classList.toggle('ui-hidden');
+                }
+            });
+
+            const uploadBtn = document.getElementById('upload-trigger');
+            const input = document.getElementById('photo-input');
+
+            uploadBtn.onclick = () => input.click();
+            input.onchange = (e) => {
+                const files = Array.from(e.target.files);
+                if (files.length === 0) return;
+
+                files.forEach(file => {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        new THREE.TextureLoader().load(ev.target.result, (t) => {
+                            t.colorSpace = THREE.SRGBColorSpace;
+                            addPhotoToScene(t, true);
+                        });
+                    };
+                    reader.readAsDataURL(file);
+                });
+                STATE.lastManualModeTime = Date.now();
+            };
+        }
+
+        init();
+    </script>
+</body>
+
+</html>
